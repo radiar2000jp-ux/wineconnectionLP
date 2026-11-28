@@ -23,6 +23,9 @@ html,body{margin:0;background:#111;color:var(--ink);font-family:'Noto Sans JP',s
 .no{margin-top:4px;text-align:center;font-family:'Cinzel',serif;font-size:26px;font-weight:700;letter-spacing:.06em;color:var(--gold)}
 .qr{margin:16px auto 0;width:220px;height:220px;background:#fff;border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:center;color:#555;font-size:13px}
 .qr img,.qr canvas{width:100%;height:100%;image-rendering:pixelated}
+.badge{margin:14px auto 0;width:max-content;padding:6px 16px;border:1px solid var(--gold);background:var(--wine);font-family:'Cinzel',serif;font-size:14px;letter-spacing:.12em;color:var(--gold)}
+.status{margin-top:12px;text-align:center;font-size:14px;font-weight:500}
+.status.ok{color:#9BD1A6}.status.ng{color:#F2B8A0}
 .hint{margin-top:10px;text-align:center;font-size:14px;color:var(--sub)}
 dl{margin:20px 0 0;display:grid;grid-template-columns:72px 1fr;gap:8px 12px;font-size:15px}
 dt{font-family:'Cinzel',serif;font-size:12px;letter-spacing:.15em;color:var(--gold);padding-top:3px}
@@ -50,6 +53,8 @@ dd{margin:0;font-weight:500}
     <div class="name" id="t-name"></div>
     <div class="no" id="t-no"></div>
     <div class="qr" id="t-qr" role="img" aria-label="受付用QRコード"></div>
+    <div class="badge" id="t-badge" hidden></div>
+    <div class="status" id="t-status"></div>
     <div class="hint">受付でこの画面を見せてください</div>
     <dl>
       <dt>DATE</dt><dd id="ev-date"></dd>
@@ -78,12 +83,6 @@ const LIFF_ID = '2012837534-LjcL9ITf';
 function show(id){ ['loading','ticket','error'].forEach(k=>document.getElementById(k).hidden = (k!==id)); }
 function fail(text){ document.getElementById('error').textContent = text; show('error'); }
 
-async function ticketNo(userId){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('WC:' + userId));
-  const hex = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-  return 'WC-' + hex.slice(0,6).toUpperCase();
-}
-
 async function main(){
   document.getElementById('ev-title').textContent = EVENT.title;
   document.getElementById('ev-date').textContent = EVENT.date;
@@ -92,14 +91,22 @@ async function main(){
   try {
     await liff.init({ liffId: LIFF_ID });
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
-    const p = await liff.getProfile();
-    const no = await ticketNo(p.userId);
-    document.getElementById('t-name').textContent = (p.displayName || '') + ' 様';
-    document.getElementById('t-no').textContent = no;
+    const idToken = liff.getIDToken();
+    const res = await fetch('/api/ticket', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
+    if (!res.ok) throw new Error('サーバーに接続できませんでした（' + res.status + '）');
+    const t = await res.json();
+    document.getElementById('t-name').textContent = (t.name || '') + ' 様';
+    document.getElementById('t-no').textContent = t.no;
     const qr = qrcode(0, 'M');
-    qr.addData('WC1|' + p.userId + '|' + no);
+    qr.addData('WC1|' + t.no);
     qr.make();
     document.getElementById('t-qr').innerHTML = qr.createImgTag(6, 0, '受付用QRコード');
+    const st = document.getElementById('t-status');
+    if (t.entered) { st.textContent = '入場済み'; st.className = 'status ok'; }
+    else if (t.paid) { st.textContent = 'お支払い確認済み' + (t.gender ? '・' + t.gender : ''); st.className = 'status ok'; }
+    else if (!t.hasEmail) { st.textContent = 'LINEのメールアドレスが取得できませんでした。受付でお名前をお伝えください。'; st.className = 'status ng'; }
+    else { st.textContent = 'お支払いがまだ確認できません。お支払い直後の場合は、少し待ってから開き直してください。'; st.className = 'status ng'; }
+    if (t.specialite) { const b = document.getElementById('t-badge'); b.textContent = 'SPÉCIALITÉ'; b.hidden = false; }
     show('ticket');
   } catch (e) {
     fail('チケットを表示できませんでした。LINEアプリから開き直してください。（' + (e && e.message ? e.message : e) + '）');

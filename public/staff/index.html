@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>WC 受付</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141414;color:#F3EBDD;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:18px;color:#C9A45C;letter-spacing:.04em}
+.sub{font-size:13px;color:#B9AFA0}
+button,input{font:inherit}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:700;background:#C9A45C;color:#1B1B1D;min-height:44px}
+.btn.ghost{background:transparent;color:#F3EBDD;border:1px solid #555}
+.pin{margin-top:40px;display:flex;flex-direction:column;gap:12px}
+.pin input{padding:14px;border-radius:10px;border:1px solid #555;background:#222;color:#fff;font-size:22px;letter-spacing:.3em;text-align:center}
+.cam{position:relative;margin-top:12px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.cam video{width:100%;height:100%;object-fit:cover}
+.frame{position:absolute;inset:18%;border:3px solid #C9A45C88;border-radius:12px}
+.result{margin-top:12px;border-radius:14px;padding:16px;min-height:92px;font-size:15px;background:#222}
+.result .big{font-size:24px;font-weight:800}
+.result.ok{background:#1F5C36}.result.ng{background:#7A1F2A}.result.warn{background:#7A5A12}
+.stats{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#222;border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px}
+.tools{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.tools input{flex:1;min-width:140px;padding:10px 12px;border-radius:10px;border:1px solid #555;background:#222;color:#fff;font-size:16px}
+table{margin-top:10px;width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:#B9AFA0;font-weight:500;padding:8px 6px;border-bottom:1px solid #333;font-size:12px}
+td{padding:10px 6px;border-bottom:1px solid #2a2a2a}
+tr.in td{background:#1F3D2A}
+tr{cursor:pointer}
+.mono{font-family:ui-monospace,Menlo,monospace}
+.sp{color:#C9A45C;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>WINE CONNECTION 受付</h1>
+  <div class="sub" id="ev">読み込み中…</div>
+
+  <section id="login" class="pin" hidden>
+    <label for="pin">スタッフ用の暗証番号</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <button class="btn" id="go">受付を始める</button>
+    <div class="sub" id="pinerr"></div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="cam"><video id="video" playsinline muted></video><div class="frame"></div></div>
+    <div class="tools"><button class="btn" id="camBtn">カメラを起動</button><button class="btn ghost" id="soundBtn">音のテスト</button></div>
+    <div class="result" id="result">チケットのQRをカメラに向けてください</div>
+
+    <div class="stats">
+      <div class="stat">申込<b id="sTotal">0</b></div>
+      <div class="stat">入場済み<b id="sIn">0</b></div>
+      <div class="stat">未到着<b id="sOut">0</b></div>
+    </div>
+
+    <div class="tools">
+      <input id="q" type="search" placeholder="名前・番号で検索">
+      <button class="btn ghost" id="sortBtn">名前順</button>
+    </div>
+    <table>
+      <thead><tr><th>番号</th><th>LINE名</th><th>性別</th><th>スペシャリテ</th><th>入場</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="sub">行を押すと、手動で入場済みにできます（もう一度押すと取り消し）。</p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+let PIN = '';
+try { PIN = sessionStorage.getItem('wcpin') || ''; } catch (e) {}
+let rows = [], sortBy = 'no', scanning = false, lastCode = '', lastAt = 0, audio;
+
+const $ = (id) => document.getElementById(id);
+
+function api(path, body) {
+  return fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'x-staff-pin': PIN, 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+
+// 音と振動
+function tone(freqs, dur, type) {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  let t = audio.currentTime;
+  freqs.forEach((f) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    t += dur + 0.04;
+  });
+}
+const sound = {
+  ok() { tone([1320, 1760], 0.12, 'sine'); navigator.vibrate && navigator.vibrate(80); },
+  ng() { tone([160], 0.6, 'square'); navigator.vibrate && navigator.vibrate([300, 100, 300]); },
+  warn() { tone([880, 660, 880, 660], 0.12, 'triangle'); navigator.vibrate && navigator.vibrate([100, 60, 100, 60, 100]); },
+};
+
+function showResult(r) {
+  const el = $('result');
+  const who = (r.no ? r.no + '　' : '') + (r.name || '');
+  const extra = [r.gender, r.specialite ? 'スペシャリテあり' : ''].filter(Boolean).join('・');
+  if (r.status === 'ok') { el.className = 'result ok'; el.innerHTML = '<div class="big">✓ 入場OK</div>' + esc(who) + '<br>' + esc(extra); sound.ok(); }
+  else if (r.status === 'already') { el.className = 'result warn'; el.innerHTML = '<div class="big">⚠ 入場済みです</div>' + esc(who) + '<br>入場時刻：' + time(r.at); sound.warn(); }
+  else if (r.status === 'undone') { el.className = 'result'; el.innerHTML = '<div class="big">入場を取り消しました</div>' + esc(who); }
+  else { el.className = 'result ng'; el.innerHTML = '<div class="big">✗ 支払いが見つかりません</div>' + esc(who || 'チケットを確認してください'); sound.ng(); }
+}
+
+const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const time = (iso) => iso ? new Date(iso).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '';
+
+async function checkin(body) {
+  const res = await api('/api/staff/checkin', body);
+  if (res.status === 401) return logout();
+  showResult(await res.json());
+  load();
+}
+
+async function load() {
+  const res = await api('/api/staff/list');
+  if (res.status === 401) return logout();
+  const d = await res.json();
+  $('ev').textContent = '開催：' + d.event;
+  rows = d.rows;
+  render();
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const list = rows
+    .filter((r) => !q || (r.name || '').toLowerCase().includes(q) || (r.no || '').toLowerCase().includes(q))
+    .sort((a, b) => sortBy === 'no' ? (a.no || 'ZZZ').localeCompare(b.no || 'ZZZ') : (a.name || '').localeCompare(b.name || '', 'ja'));
+  $('rows').innerHTML = list.map((r) =>
+    `<tr class="${r.entered ? 'in' : ''}" data-email="${esc(r.email)}" data-in="${r.entered ? 1 : ''}">` +
+    `<td class="mono">${esc(r.no || '未発行')}</td><td>${esc(r.name)}</td><td>${esc(r.gender)}</td>` +
+    `<td>${r.specialite ? '<span class="sp">あり</span>' : ''}</td><td>${r.entered ? '✓ ' + time(r.entered) : ''}</td></tr>`
+  ).join('');
+  const inN = rows.filter((r) => r.entered).length;
+  $('sTotal').textContent = rows.length; $('sIn').textContent = inN; $('sOut').textContent = rows.length - inN;
+}
+
+$('rows').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  const name = tr.children[1].textContent;
+  if (tr.dataset.in) { if (confirm(name + ' さんの入場を取り消しますか？')) checkin({ email: tr.dataset.email, undo: true }); }
+  else if (confirm(name + ' さんを入場済みにしますか？')) checkin({ email: tr.dataset.email });
+});
+$('q').addEventListener('input', render);
+$('sortBtn').addEventListener('click', () => { sortBy = sortBy === 'no' ? 'name' : 'no'; $('sortBtn').textContent = sortBy === 'no' ? '名前順' : '番号順'; render(); });
+$('soundBtn').addEventListener('click', () => { sound.ok(); setTimeout(sound.ng, 600); setTimeout(sound.warn, 1500); });
+
+// カメラ
+$('camBtn').addEventListener('click', async () => {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = $('video'); v.srcObject = stream; await v.play();
+    scanning = true; $('camBtn').hidden = true; scan();
+  } catch (e) { $('result').textContent = 'カメラを起動できません。ブラウザのカメラ許可を確認してください。'; }
+});
+const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+function scan() {
+  if (!scanning) return;
+  const v = $('video');
+  if (v.readyState === v.HAVE_ENOUGH_DATA) {
+    canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+    ctx.drawImage(v, 0, 0);
+    const code = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+    if (code && code.data && (code.data !== lastCode || Date.now() - lastAt > 4000)) {
+      lastCode = code.data; lastAt = Date.now();
+      checkin({ code: code.data });
+    }
+  }
+  requestAnimationFrame(scan);
+}
+
+// 暗証番号
+function logout() { PIN = ''; try { sessionStorage.removeItem('wcpin'); } catch (e) {} $('app').hidden = true; $('login').hidden = false; $('ev').textContent = '暗証番号を入力してください'; }
+$('go').addEventListener('click', async () => {
+  PIN = $('pin').value.trim();
+  const res = await api('/api/staff/list');
+  if (res.status === 401) { $('pinerr').textContent = '暗証番号が違います'; return; }
+  try { sessionStorage.setItem('wcpin', PIN); } catch (e) {}
+  start();
+});
+function start() { $('login').hidden = true; $('app').hidden = false; load(); setInterval(load, 10000); }
+if (PIN) start(); else logout();
+</script>
+</body>
+</html>

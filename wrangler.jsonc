@@ -1,0 +1,23 @@
+{
+  "name": "wineconnectionlp",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    { "binding": "DB", "id": "2b430390481f499786203a415e46fe2c" }
+  ],
+  "vars": {
+    // 受付一覧に出す開催。Stripeの商品名にこの文字が含まれる支払いだけを対象にする
+    "EVENT_KEY": "SENDAI 2027.01",
+    // LINEログインのチャネルID（チケット画面のログイン確認に使う）
+    "LINE_CHANNEL_ID": "2012837534"
+  }
+  // シークレット（Cloudflareの管理画面で設定）:
+  //   STAFF_PIN                  受付画面の暗証番号
+  //   STRIPE_WEBHOOK_SECRET      Stripe本番のWebhook署名シークレット（whsec_...）
+  //   STRIPE_WEBHOOK_SECRET_TEST Stripeテスト環境のWebhook署名シークレット（whsec_...）
+}
