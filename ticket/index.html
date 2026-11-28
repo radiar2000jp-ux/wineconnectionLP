@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>WINE CONNECTION TICKET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{--gold:#C9A45C;--wine:#7A1F35;--ink:#F3EBDD;--sub:#CFC4B4;--bg:#1B1B1D}
+*{box-sizing:border-box}
+html,body{margin:0;background:#111;color:var(--ink);font-family:'Noto Sans JP',sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.top{padding:36px 24px 0;text-align:center;position:relative}
+.art{width:120px;height:150px}
+.t1{margin-top:14px;font-family:'Cinzel',serif;font-weight:600;font-size:34px;letter-spacing:.02em;color:var(--gold);line-height:1.1}
+.t2{margin-top:6px;font-family:'Cinzel',serif;font-weight:600;font-size:24px;letter-spacing:.05em;color:var(--gold)}
+.t3{margin-top:10px;display:flex;justify-content:center;align-items:center;gap:12px;font-family:'Cinzel',serif;font-size:16px;letter-spacing:.2em}
+.t3 span{width:36px;border-top:1px solid var(--gold)}
+.panel{margin:24px 20px 0;padding:20px;border:1.5px solid var(--gold);position:relative}
+.name{font-size:22px;font-weight:700;text-align:center}
+.no{margin-top:4px;text-align:center;font-family:'Cinzel',serif;font-size:26px;font-weight:700;letter-spacing:.06em;color:var(--gold)}
+.qr{margin:16px auto 0;width:220px;height:220px;background:#fff;border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:center;color:#555;font-size:13px}
+.qr img,.qr canvas{width:100%;height:100%;image-rendering:pixelated}
+.hint{margin-top:10px;text-align:center;font-size:14px;color:var(--sub)}
+dl{margin:20px 0 0;display:grid;grid-template-columns:72px 1fr;gap:8px 12px;font-size:15px}
+dt{font-family:'Cinzel',serif;font-size:12px;letter-spacing:.15em;color:var(--gold);padding-top:3px}
+dd{margin:0;font-weight:500}
+.notes{margin:20px 24px 28px;font-size:12px;line-height:1.7;color:var(--sub);text-align:center}
+.msg{margin:40px 24px;text-align:center;font-size:15px;line-height:1.8}
+.vine{position:absolute;bottom:0;width:220px;height:180px;opacity:.5;pointer-events:none}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <svg class="vine" style="left:-40px" viewBox="0 0 260 210" fill="none" stroke="#C9A45C" stroke-width="1.6" aria-hidden="true"><path d="M0 200 C60 160 110 150 160 130 C200 110 220 80 230 50"/><g transform="translate(90 150) rotate(-20) scale(1)"><path fill="#C9A45C33" d="M0 46 C-2 34 -4 28 -10 22 C-20 26 -34 28 -42 20 C-34 16 -30 10 -30 4 C-40 2 -50 -6 -52 -18 C-42 -16 -32 -16 -26 -20 C-30 -30 -28 -42 -20 -50 C-14 -42 -10 -34 -8 -26 C-4 -34 0 -44 4 -52 C10 -44 12 -32 10 -24 C16 -28 26 -30 36 -28 C34 -18 28 -10 20 -6 C28 -2 38 4 44 14 C34 18 22 18 12 14 C10 22 6 30 0 46 Z"/></g><g transform="translate(170 140)" fill="#C9A45C33"><circle r="6"/><circle cx="-11" r="6"/><circle cx="11" r="6"/><circle cx="-5" cy="10" r="6"/><circle cx="6" cy="10" r="6"/><circle cy="20" r="6"/></g></svg>
+  <svg class="vine" style="right:-40px;transform:scaleX(-1)" viewBox="0 0 260 210" fill="none" stroke="#C9A45C" stroke-width="1.6" aria-hidden="true"><path d="M0 200 C60 160 110 150 160 130 C200 110 220 80 230 50"/><g transform="translate(90 150) rotate(-20) scale(1)"><path fill="#C9A45C33" d="M0 46 C-2 34 -4 28 -10 22 C-20 26 -34 28 -42 20 C-34 16 -30 10 -30 4 C-40 2 -50 -6 -52 -18 C-42 -16 -32 -16 -26 -20 C-30 -30 -28 -42 -20 -50 C-14 -42 -10 -34 -8 -26 C-4 -34 0 -44 4 -52 C10 -44 12 -32 10 -24 C16 -28 26 -30 36 -28 C34 -18 28 -10 20 -6 C28 -2 38 4 44 14 C34 18 22 18 12 14 C10 22 6 30 0 46 Z"/></g></svg>
+
+  <div class="top">
+    <svg class="art" viewBox="0 0 220 280" fill="none" stroke="#C9A45C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="ワインボトルとグラス"><path d="M64 10 h24 v72 c0 14 26 24 26 52 v128 a8 8 0 0 1 -8 8 h-60 a8 8 0 0 1 -8 -8 v-128 c0 -28 26 -38 26 -52 z"/><rect x="44" y="160" width="64" height="62" rx="2"/><path d="M136 132 h64 c0 40 -12 62 -32 64 c-20 -2 -32 -24 -32 -64 z"/><path d="M139 160 h58 c-3 22 -13 34 -29 36 c-16 -2 -26 -14 -29 -36 z" fill="#7A1F35" stroke="none"/><path d="M168 196 v62 M146 266 c6 -6 38 -6 44 0"/></svg>
+    <div class="t1">WINE CONNECTION</div>
+    <div class="t2" id="ev-title">SENDAI 2027.01</div>
+    <div class="t3"><span></span>OFFICIAL TICKET<span></span></div>
+  </div>
+
+  <div id="loading" class="msg">チケットを読み込んでいます…</div>
+
+  <section id="ticket" class="panel" hidden>
+    <div class="name" id="t-name"></div>
+    <div class="no" id="t-no"></div>
+    <div class="qr" id="t-qr" role="img" aria-label="受付用QRコード"></div>
+    <div class="hint">受付でこの画面を見せてください</div>
+    <dl>
+      <dt>DATE</dt><dd id="ev-date"></dd>
+      <dt>TIME</dt><dd id="ev-time"></dd>
+      <dt>VENUE</dt><dd id="ev-venue"></dd>
+    </dl>
+  </section>
+
+  <div id="error" class="msg" hidden></div>
+
+  <div class="notes">公共交通機関でお越しください（車・バイク・自転車での来場不可）<br>キャンセル料：4日前まで無料／3日前〜前日50%／当日100%（各日0:00切替）</div>
+</main>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+// 開催ごとに書き換える部分
+const EVENT = {
+  title: 'SENDAI 2027.01',
+  date: '2027.01.◯（土）',
+  time: '受付 ◯:◯／開始 ◯:◯',
+  venue: '［会場名］'
+};
+const LIFF_ID = '2012837534-LjcL9ITf';
+
+function show(id){ ['loading','ticket','error'].forEach(k=>document.getElementById(k).hidden = (k!==id)); }
+function fail(text){ document.getElementById('error').textContent = text; show('error'); }
+
+async function ticketNo(userId){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('WC:' + userId));
+  const hex = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  return 'WC-' + hex.slice(0,6).toUpperCase();
+}
+
+async function main(){
+  document.getElementById('ev-title').textContent = EVENT.title;
+  document.getElementById('ev-date').textContent = EVENT.date;
+  document.getElementById('ev-time').textContent = EVENT.time;
+  document.getElementById('ev-venue').textContent = EVENT.venue;
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    const p = await liff.getProfile();
+    const no = await ticketNo(p.userId);
+    document.getElementById('t-name').textContent = (p.displayName || '') + ' 様';
+    document.getElementById('t-no').textContent = no;
+    const qr = qrcode(0, 'M');
+    qr.addData('WC1|' + p.userId + '|' + no);
+    qr.make();
+    document.getElementById('t-qr').innerHTML = qr.createImgTag(6, 0, '受付用QRコード');
+    show('ticket');
+  } catch (e) {
+    fail('チケットを表示できませんでした。LINEアプリから開き直してください。（' + (e && e.message ? e.message : e) + '）');
+  }
+}
+main();
+</script>
+</body>
+</html>
