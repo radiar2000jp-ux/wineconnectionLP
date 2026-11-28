@@ -32,6 +32,10 @@ th{text-align:left;color:#B9AFA0;font-weight:500;padding:8px 6px;border-bottom:1
 td{padding:10px 6px;border-bottom:1px solid #2a2a2a}
 tr.in td{background:#1F3D2A}
 tr{cursor:pointer}
+.evbar{margin-top:10px;padding:12px 14px;border-radius:12px;background:#2A2117;border:1px solid #C9A45C;display:flex;flex-direction:column;gap:8px}
+.evlabel{font-size:22px;font-weight:800;color:#C9A45C}
+.evlabel small{display:block;font-size:13px;font-weight:500;color:#E9DDD0}
+select{font:inherit;font-size:16px;padding:10px;border-radius:10px;background:#222;color:#fff;border:1px solid #555}
 .mono{font-family:ui-monospace,Menlo,monospace}
 .sp{color:#C9A45C;font-weight:700}
 </style>
@@ -40,6 +44,7 @@ tr{cursor:pointer}
 <div class="wrap">
   <h1>WINE CONNECTION 受付</h1>
   <div class="sub" id="ev">読み込み中…</div>
+  <div class="evbar" id="evbar" hidden><div class="evlabel" id="evlabel"></div><select id="evsel" aria-label="受付する開催"></select></div>
 
   <section id="login" class="pin" hidden>
     <label for="pin">スタッフ用の暗証番号</label>
@@ -74,8 +79,8 @@ tr{cursor:pointer}
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 let PIN = '';
-try { PIN = sessionStorage.getItem('wcpin') || ''; } catch (e) {}
-let rows = [], sortBy = 'no', scanning = false, lastCode = '', lastAt = 0, audio;
+try { PIN = sessionStorage.getItem('wcpin') || ''; EV = localStorage.getItem('wcev') || ''; } catch (e) {}
+let EV = '', rows = [], sortBy = 'no', scanning = false, lastCode = '', lastAt = 0, audio;
 
 const $ = (id) => document.getElementById(id);
 
@@ -112,6 +117,7 @@ function showResult(r) {
   if (r.status === 'ok') { el.className = 'result ok'; el.innerHTML = '<div class="big">✓ 入場OK</div>' + esc(who) + '<br>' + esc(extra); sound.ok(); }
   else if (r.status === 'already') { el.className = 'result warn'; el.innerHTML = '<div class="big">⚠ 入場済みです</div>' + esc(who) + '<br>入場時刻：' + time(r.at); sound.warn(); }
   else if (r.status === 'undone') { el.className = 'result'; el.innerHTML = '<div class="big">入場を取り消しました</div>' + esc(who); }
+  else if (r.status === 'otherevent') { el.className = 'result ng'; el.innerHTML = '<div class="big">✗ この回の申込ではありません</div>' + esc(who) + '<br>申込のある回：' + esc((r.other || []).join('、')); sound.ng(); }
   else { el.className = 'result ng'; el.innerHTML = '<div class="big">✗ 支払いが見つかりません</div>' + esc(who || 'チケットを確認してください'); sound.ng(); }
 }
 
@@ -119,17 +125,23 @@ const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const time = (iso) => iso ? new Date(iso).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '';
 
 async function checkin(body) {
-  const res = await api('/api/staff/checkin', body);
+  const res = await api('/api/staff/checkin', { ...body, event: EV });
   if (res.status === 401) return logout();
   showResult(await res.json());
   load();
 }
 
 async function load() {
-  const res = await api('/api/staff/list');
+  const res = await api('/api/staff/list?event=' + encodeURIComponent(EV));
   if (res.status === 401) return logout();
   const d = await res.json();
-  $('ev').textContent = '開催：' + d.event;
+  EV = d.event.key;
+  $('ev').textContent = '受付中の開催';
+  $('evbar').hidden = false;
+  $('evlabel').innerHTML = esc(d.event.label) + '<small>' + esc([d.event.date, d.event.time, d.event.venue].join('　')) + '</small>';
+  const sel = $('evsel');
+  if (sel.options.length !== d.events.length) sel.innerHTML = d.events.map((e) => `<option value="${esc(e.key)}">${esc(e.label)}</option>`).join('');
+  sel.value = EV;
   rows = d.rows;
   render();
 }
@@ -155,6 +167,7 @@ $('rows').addEventListener('click', (e) => {
   else if (confirm(name + ' さんを入場済みにしますか？')) checkin({ email: tr.dataset.email });
 });
 $('q').addEventListener('input', render);
+$('evsel').addEventListener('change', (e) => { EV = e.target.value; try { localStorage.setItem('wcev', EV); } catch (x) {} $('result').className = 'result'; $('result').textContent = 'チケットのQRをカメラに向けてください'; load(); });
 $('sortBtn').addEventListener('click', () => { sortBy = sortBy === 'no' ? 'name' : 'no'; $('sortBtn').textContent = sortBy === 'no' ? '名前順' : '番号順'; render(); });
 $('soundBtn').addEventListener('click', () => { sound.ok(); setTimeout(sound.ng, 600); setTimeout(sound.warn, 1500); });
 

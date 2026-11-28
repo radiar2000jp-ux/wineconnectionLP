@@ -1,11 +1,12 @@
 // ワインコネクション チケット・受付API
+import { EVENTS } from './events.js';
 // KVのキー:
 //   cust:<customerId>        → Stripe顧客のメールアドレス
 //   pending:<customerId>     → メール不明のまま届いた支払い（顧客イベント待ち）
 //   paid:<email>             → { email, name, items:[{id, desc, amount, created, refunded}] }
 //   ticket:<email>           → { no, userId, name }
 //   no:<ticketNo>            → email
-//   entry:<eventKey>:<email> → { at, by }
+//   entry:<eventKey>:<email> → { at }
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -103,8 +104,12 @@ async function handleStripe(request, env) {
 
 // ---------- 参加者の状態 ----------
 
-function eventItems(rec, env) {
-  return (rec ? rec.items : []).filter((i) => !i.refunded && (i.desc || '').toUpperCase().includes(env.EVENT_KEY.toUpperCase()));
+function eventItems(rec, key) {
+  return (rec ? rec.items : []).filter((i) => !i.refunded && (i.desc || '').toUpperCase().includes(key.toUpperCase()));
+}
+
+function findEvent(key) {
+  return EVENTS.find((e) => e.key === key) || EVENTS[0];
 }
 
 function summarize(items) {
@@ -138,9 +143,14 @@ async function handleTicket(request, env) {
     await env.DB.put('no:' + no, email);
   }
   const rec = email ? await env.DB.get('paid:' + email, 'json') : null;
-  const s = summarize(eventItems(rec, env));
-  const entry = email ? await env.DB.get(`entry:${env.EVENT_KEY}:${email}`, 'json') : null;
-  return json({ no, name, hasEmail: !!email, ...s, entered: entry ? entry.at : null });
+  const events = [];
+  for (const ev of EVENTS) {
+    const s = summarize(eventItems(rec, ev.key));
+    if (!s.paid && !s.reception && !s.specialite) continue;
+    const entry = await env.DB.get(`entry:${ev.key}:${email}`, 'json');
+    events.push({ ...ev, ...s, entered: entry ? entry.at : null });
+  }
+  return json({ no, name, hasEmail: !!email, events, next: EVENTS[0] || null });
 }
 
 // ---------- 受付（スタッフ） ----------
@@ -161,16 +171,17 @@ async function listAll(env, prefix) {
   return keys;
 }
 
-async function handleList(env) {
+async function handleList(env, key) {
+  const ev = findEvent(key);
   const rows = [];
   for (const key of await listAll(env, 'paid:')) {
     const rec = await env.DB.get(key, 'json');
-    const items = eventItems(rec, env);
+    const items = eventItems(rec, ev.key);
     if (!items.length) continue;
     const email = rec.email;
     const s = summarize(items);
     const t = await env.DB.get('ticket:' + email, 'json');
-    const entry = await env.DB.get(`entry:${env.EVENT_KEY}:${email}`, 'json');
+    const entry = await env.DB.get(`entry:${ev.key}:${email}`, 'json');
     rows.push({
       email,
       no: t ? t.no : '',
@@ -181,11 +192,12 @@ async function handleList(env) {
       entered: entry ? entry.at : null,
     });
   }
-  return json({ event: env.EVENT_KEY, rows });
+  return json({ event: ev, events: EVENTS, rows });
 }
 
 async function handleCheckin(request, env) {
   const body = await request.json().catch(() => ({}));
+  const ev = findEvent(body.event);
   let email = norm(body.email);
   if (!email && body.code) {
     const m = String(body.code).match(/WC-[0-9A-F]{6}/);
@@ -195,12 +207,15 @@ async function handleCheckin(request, env) {
   }
   if (!email) return json({ status: 'invalid' });
   const rec = await env.DB.get('paid:' + email, 'json');
-  const items = eventItems(rec, env);
+  const items = eventItems(rec, ev.key);
   const s = summarize(items);
   const t = await env.DB.get('ticket:' + email, 'json');
   const who = { no: t ? t.no : '', name: (t && t.name) || (rec && rec.name) || email.split('@')[0], ...s };
-  if (!s.paid) return json({ status: 'notpaid', ...who });
-  const key = `entry:${env.EVENT_KEY}:${email}`;
+  if (!s.paid) {
+    const other = EVENTS.filter((e) => e.key !== ev.key && summarize(eventItems(rec, e.key)).paid).map((e) => e.label);
+    return json({ status: other.length ? 'otherevent' : 'notpaid', other, ...who });
+  }
+  const key = `entry:${ev.key}:${email}`;
   if (body.undo) {
     await env.DB.delete(key);
     return json({ status: 'undone', ...who });
@@ -220,7 +235,7 @@ export default {
       if (url.pathname === '/api/ticket' && request.method === 'POST') return await handleTicket(request, env);
       if (url.pathname.startsWith('/api/staff/')) {
         if (!staffOk(request, env)) return json({ error: 'pin' }, 401);
-        if (url.pathname === '/api/staff/list') return await handleList(env);
+        if (url.pathname === '/api/staff/list') return await handleList(env, url.searchParams.get('event'));
         if (url.pathname === '/api/staff/checkin' && request.method === 'POST') return await handleCheckin(request, env);
       }
       if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);

@@ -43,7 +43,7 @@ dd{margin:0;font-weight:500}
   <div class="top">
     <svg class="art" viewBox="0 0 220 280" fill="none" stroke="#C9A45C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="ワインボトルとグラス"><path d="M64 10 h24 v72 c0 14 26 24 26 52 v128 a8 8 0 0 1 -8 8 h-60 a8 8 0 0 1 -8 -8 v-128 c0 -28 26 -38 26 -52 z"/><rect x="44" y="160" width="64" height="62" rx="2"/><path d="M136 132 h64 c0 40 -12 62 -32 64 c-20 -2 -32 -24 -32 -64 z"/><path d="M139 160 h58 c-3 22 -13 34 -29 36 c-16 -2 -26 -14 -29 -36 z" fill="#7A1F35" stroke="none"/><path d="M168 196 v62 M146 266 c6 -6 38 -6 44 0"/></svg>
     <div class="t1">WINE CONNECTION</div>
-    <div class="t2" id="ev-title">SENDAI 2027.01</div>
+    <div class="t2" id="ev-title"></div>
     <div class="t3"><span></span>OFFICIAL TICKET<span></span></div>
   </div>
 
@@ -71,23 +71,12 @@ dd{margin:0;font-weight:500}
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
-// 開催ごとに書き換える部分
-const EVENT = {
-  title: 'SENDAI 2027.01',
-  date: '2027.01.◯（土）',
-  time: '受付 ◯:◯／開始 ◯:◯',
-  venue: '［会場名］'
-};
 const LIFF_ID = '2012837534-LjcL9ITf';
 
 function show(id){ ['loading','ticket','error'].forEach(k=>document.getElementById(k).hidden = (k!==id)); }
 function fail(text){ document.getElementById('error').textContent = text; show('error'); }
 
 async function main(){
-  document.getElementById('ev-title').textContent = EVENT.title;
-  document.getElementById('ev-date').textContent = EVENT.date;
-  document.getElementById('ev-time').textContent = EVENT.time;
-  document.getElementById('ev-venue').textContent = EVENT.venue;
   try {
     await liff.init({ liffId: LIFF_ID });
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
@@ -101,6 +90,13 @@ async function main(){
     qr.addData('WC1|' + t.no);
     qr.make();
     document.getElementById('t-qr').innerHTML = qr.createImgTag(6, 0, '受付用QRコード');
+    const ev = (t.events && t.events[0]) || t.next || {};
+    document.getElementById('ev-title').textContent = ev.title || '';
+    document.getElementById('ev-date').textContent = ev.date || '';
+    document.getElementById('ev-time').textContent = ev.time || '';
+    document.getElementById('ev-venue').textContent = ev.venue || '';
+    const mine = (t.events && t.events[0]) || {};
+    t.entered = mine.entered; t.paid = mine.paid; t.gender = mine.gender; t.specialite = mine.specialite;
     const st = document.getElementById('t-status');
     if (t.entered) { st.textContent = '入場済み'; st.className = 'status ok'; }
     else if (t.paid) { st.textContent = 'お支払い確認済み' + (t.gender ? '・' + t.gender : ''); st.className = 'status ok'; }
