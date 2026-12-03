@@ -23,7 +23,11 @@ button,input{font:inherit}
 .result{margin-top:12px;border-radius:14px;padding:16px;min-height:92px;font-size:15px;background:#222}
 .result .big{font-size:24px;font-weight:800}
 .result.ok{background:#1F5C36}.result.ng{background:#7A1F2A}.result.warn{background:#7A5A12}
-.stats{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.result.sp{background:#C9A45C;color:#1B1B1D;box-shadow:0 0 0 3px #F5D88A inset}
+.result.sp .big{font-size:26px}
+.stats{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat.spstat{border:1px solid #C9A45C;font-size:12px;white-space:nowrap}
+.stat.spstat b{color:#C9A45C}
 .stat{background:#222;border-radius:10px;padding:10px;text-align:center}
 .stat b{display:block;font-size:20px}
 .tools{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
@@ -32,6 +36,8 @@ table{margin-top:10px;width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:#B9AFA0;font-weight:500;padding:8px 6px;border-bottom:1px solid #333;font-size:12px}
 td{padding:10px 6px;border-bottom:1px solid #2a2a2a}
 tr.in td{background:#1F3D2A}
+tr.sp td:first-child{box-shadow:4px 0 0 #C9A45C inset}
+tr.in.sp td{background:#5C4A1C}
 tr{cursor:pointer}
 .evbar{margin-top:10px;padding:12px 14px;border-radius:12px;background:#2A2117;border:1px solid #C9A45C;display:flex;flex-direction:column;gap:8px}
 .evlabel{font-size:22px;font-weight:800;color:#C9A45C}
@@ -63,6 +69,7 @@ select{font:inherit;font-size:16px;padding:10px;border-radius:10px;background:#2
       <div class="stat">申込<b id="sTotal">0</b></div>
       <div class="stat">入場済み<b id="sIn">0</b></div>
       <div class="stat">未到着<b id="sOut">0</b></div>
+      <div class="stat spstat">スペシャリテ<b id="sSp">0/0</b></div>
     </div>
 
     <div class="tools">
@@ -109,14 +116,16 @@ const sound = {
   ok() { tone([1320, 1760], 0.12, 'sine'); navigator.vibrate && navigator.vibrate(80); },
   ng() { tone([160], 0.6, 'square'); navigator.vibrate && navigator.vibrate([300, 100, 300]); },
   warn() { tone([880, 660, 880, 660], 0.12, 'triangle'); navigator.vibrate && navigator.vibrate([100, 60, 100, 60, 100]); },
+  sp() { tone([1047, 1319, 1568, 2093], 0.1, 'sine'); navigator.vibrate && navigator.vibrate([80, 60, 80]); },
 };
 
 function showResult(r) {
   const el = $('result');
   const who = (r.no ? r.no + '　' : '') + (r.name || '');
   const extra = [r.gender, r.specialite ? 'スペシャリテあり' : ''].filter(Boolean).join('・');
-  if (r.status === 'ok') { el.className = 'result ok'; el.innerHTML = '<div class="big">✓ 入場OK</div>' + esc(who) + '<br>' + esc(extra); sound.ok(); }
-  else if (r.status === 'already') { el.className = 'result warn'; el.innerHTML = '<div class="big">⚠ 入場済みです</div>' + esc(who) + '<br>入場時刻：' + time(r.at); sound.warn(); }
+  if (r.status === 'ok' && r.specialite) { el.className = 'result sp'; el.innerHTML = '<div class="big">✓ 入場OK　★スペシャリテ</div>' + esc(who) + (r.gender ? '・' + esc(r.gender) : '') + '<br>グラス・チャームを渡してください'; sound.sp(); }
+  else if (r.status === 'ok') { el.className = 'result ok'; el.innerHTML = '<div class="big">✓ 入場OK</div>' + esc(who) + '<br>' + esc(extra); sound.ok(); }
+  else if (r.status === 'already') { el.className = 'result warn'; el.innerHTML = '<div class="big">⚠ 入場済みです</div>' + esc(who) + (r.specialite ? '<br>スペシャリテあり' : '') + '<br>入場時刻：' + time(r.at); sound.warn(); }
   else if (r.status === 'undone') { el.className = 'result'; el.innerHTML = '<div class="big">入場を取り消しました</div>' + esc(who); }
   else if (r.status === 'otherevent') { el.className = 'result ng'; el.innerHTML = '<div class="big">✗ この回の申込ではありません</div>' + esc(who) + '<br>申込のある回：' + esc((r.other || []).join('、')); sound.ng(); }
   else { el.className = 'result ng'; el.innerHTML = '<div class="big">✗ 支払いが見つかりません</div>' + esc(who || 'チケットを確認してください'); sound.ng(); }
@@ -153,12 +162,14 @@ function render() {
     .filter((r) => !q || (r.name || '').toLowerCase().includes(q) || (r.no || '').toLowerCase().includes(q))
     .sort((a, b) => sortBy === 'no' ? (a.no || 'ZZZ').localeCompare(b.no || 'ZZZ') : (a.name || '').localeCompare(b.name || '', 'ja'));
   $('rows').innerHTML = list.map((r) =>
-    `<tr class="${r.entered ? 'in' : ''}" data-email="${esc(r.email)}" data-in="${r.entered ? 1 : ''}">` +
+    `<tr class="${[r.entered ? 'in' : '', r.specialite ? 'sp' : ''].join(' ').trim()}" data-email="${esc(r.email)}" data-in="${r.entered ? 1 : ''}">` +
     `<td class="mono">${esc(r.no || '未発行')}</td><td>${esc(r.name)}</td><td>${esc(r.gender)}</td>` +
     `<td>${r.specialite ? '<span class="sp">あり</span>' : ''}</td><td>${r.entered ? '✓ ' + time(r.entered) : ''}</td></tr>`
   ).join('');
   const inN = rows.filter((r) => r.entered).length;
   $('sTotal').textContent = rows.length; $('sIn').textContent = inN; $('sOut').textContent = rows.length - inN;
+  const sp = rows.filter((r) => r.specialite);
+  $('sSp').textContent = sp.filter((r) => r.entered).length + '/' + sp.length;
 }
 
 $('rows').addEventListener('click', (e) => {
@@ -170,7 +181,7 @@ $('rows').addEventListener('click', (e) => {
 $('q').addEventListener('input', render);
 $('evsel').addEventListener('change', (e) => { EV = e.target.value; try { localStorage.setItem('wcev', EV); } catch (x) {} $('result').className = 'result'; $('result').textContent = 'チケットのQRをカメラに向けてください'; load(); });
 $('sortBtn').addEventListener('click', () => { sortBy = sortBy === 'no' ? 'name' : 'no'; $('sortBtn').textContent = sortBy === 'no' ? '名前順' : '番号順'; render(); });
-$('soundBtn').addEventListener('click', () => { sound.ok(); setTimeout(sound.ng, 600); setTimeout(sound.warn, 1500); });
+$('soundBtn').addEventListener('click', () => { sound.ok(); setTimeout(sound.sp, 600); setTimeout(sound.ng, 1400); setTimeout(sound.warn, 2300); });
 
 // カメラ
 $('camBtn').addEventListener('click', async () => {
