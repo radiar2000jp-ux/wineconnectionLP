@@ -56,6 +56,17 @@ h1,h2,h3,[style*="text-align: center"]{text-wrap:balance}
 .faq .a{color:#B08A3E}
 .faq .ans{display:flex;gap:14px;align-items:baseline;padding:2px 20px 22px;font-size:15px;line-height:1.8;color:#5C4A4D}
 @media(prefers-reduced-motion:reduce){.faq summary:after{transition:none}}
+/* 背景のワイングラス・輪じみ・泡 */
+:root{--b:430px;--bl:url(/img/bg-bubbles-light.svg);--bd:url(/img/bg-bubbles-dark.svg)}
+@media(min-width:900px){:root{--b:1600px;--bl:url(/img/bg-bubbles-light-w.svg);--bd:url(/img/bg-bubbles-dark-w.svg)}}
+section[style*="#FFFCF7"],section[style*="#F7F1E8"]{background-image:url(/img/bg-glass-red.svg),url(/img/bg-glass-white.svg),url(/img/bg-rings.svg),var(--bl),radial-gradient(circle at 0 12%,rgba(122,31,53,.10),transparent 340px),radial-gradient(circle at 100% var(--wy),rgba(217,180,90,.22),transparent min(420px,45vw + 120px)),radial-gradient(circle at 0 88%,rgba(122,31,53,var(--wa)),transparent 380px)!important;background-repeat:no-repeat,no-repeat,no-repeat,repeat,no-repeat,no-repeat,no-repeat!important;background-size:var(--g) auto,var(--g) auto,var(--r) auto,var(--b) auto,auto,auto,auto!important;background-position:var(--gx) var(--gy),calc(100% - var(--gx)) var(--gy),calc(100% + 46px) calc(100% + 34px),50% 0,0 0,0 0,0 0!important;--g:104px;--gx:-16px;--gy:22px;--r:230px;--wy:46%;--wa:.09}
+section[style*="#FFFCF7"]:nth-of-type(7),section[style*="#F7F1E8"]:nth-of-type(12){--gx:-400px}
+section[style*="#F7F1E8"]:nth-of-type(5),section[style*="#FFFCF7"]:nth-of-type(7){--r:0px!important;--wy:60px;--wa:0}
+div[style*="padding: 0 24px 72px"],div[style*="padding: 0 24px 80px"]{background-image:var(--bl)!important;background-size:var(--b) auto!important;background-position:50% 0!important}
+.hero,section[style*="#2B0F18"],section[style*="#160A0E"],#apply{background-image:var(--bd),radial-gradient(circle at 100% 30%,rgba(155,39,67,.42),transparent 420px),radial-gradient(circle at 0 78%,rgba(155,39,67,.38),transparent 440px)!important;background-repeat:repeat,no-repeat,no-repeat!important;background-position:50% 0,0 0,0 0!important;background-size:var(--b) auto,auto,auto!important}
+#apply{background-image:url(/img/bg-glass-gold.svg),var(--bd),radial-gradient(circle at 50% 40%,rgba(217,120,120,.22),transparent 460px)!important;background-repeat:no-repeat,repeat,no-repeat!important;background-size:84px auto,var(--b) auto,auto!important;background-position:calc(100% + 14px) calc(100% - 4px),50% 0,0 0!important}
+@media(min-width:900px){section[style*="#FFFCF7"],section[style*="#F7F1E8"]{--g:210px;--gx:5%;--gy:70px;--r:380px}#apply{background-size:230px auto,var(--b) auto,auto!important;background-position:92% calc(100% - 40px),50% 0,0 0!important}}
+/* 背景ここまで */
 </style>
 </head>
 <body>
