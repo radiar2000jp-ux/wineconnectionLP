@@ -41,8 +41,9 @@ h1,h2,h3,[style*="text-align: center"]{text-wrap:balance}
 .big>*{padding-top:30px;font-size:min(7.6vw,132px)}.big br{display:none}
 .sub>*{font-size:16px;padding-bottom:34px}
 }
-.photo{position:relative;width:100%;max-width:640px;margin:0 auto}
-.photo img{display:block;width:100%;height:auto;border-radius:20px}
+.photo{position:relative;width:88%;max-width:420px;margin:0 auto}
+.photo img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:50% 94%;border-radius:16px}
+.photo img[src*="talk"]{object-position:50% 12%}
 .photo figcaption{position:absolute;right:10px;bottom:10px;padding:2px 8px;border-radius:4px;background:rgba(26,18,20,.6);font-size:11px;color:#FFFFFF}
 .faq{display:flex;flex-direction:column;gap:10px;width:100%;max-width:760px;margin:0 auto}
 .faq details{border:1px solid #EADFD3;border-radius:16px;background:#FFFFFF}
